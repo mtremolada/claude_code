@@ -1,0 +1,140 @@
+{
+  "version": "0.1.0",
+  "name": "degen_crash",
+  "instructions": [
+    {
+      "name": "initialize",
+      "accounts": [
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "gameConfig", "isMut": true, "isSigner": false },
+        { "name": "tokenMint", "isMut": false, "isSigner": false },
+        { "name": "vault", "isMut": true, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false },
+        { "name": "rent", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "houseEdgeBps", "type": "u16" },
+        { "name": "minBet", "type": "u64" },
+        { "name": "maxBet", "type": "u64" }
+      ]
+    },
+    {
+      "name": "startRound",
+      "accounts": [
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "gameConfig", "isMut": true, "isSigner": false },
+        { "name": "gameRound", "isMut": true, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "crashHash", "type": { "array": ["u8", 32] } }
+      ]
+    },
+    {
+      "name": "placeBet",
+      "accounts": [
+        { "name": "player", "isMut": true, "isSigner": true },
+        { "name": "gameConfig", "isMut": false, "isSigner": false },
+        { "name": "gameRound", "isMut": true, "isSigner": false },
+        { "name": "playerBet", "isMut": true, "isSigner": false },
+        { "name": "playerToken", "isMut": true, "isSigner": false },
+        { "name": "vault", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "amount", "type": "u64" }
+      ]
+    },
+    {
+      "name": "cashOut",
+      "accounts": [
+        { "name": "player", "isMut": true, "isSigner": true },
+        { "name": "gameConfig", "isMut": false, "isSigner": false },
+        { "name": "gameRound", "isMut": true, "isSigner": false },
+        { "name": "playerBet", "isMut": true, "isSigner": false },
+        { "name": "playerToken", "isMut": true, "isSigner": false },
+        { "name": "vault", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "multiplierBps", "type": "u64" }
+      ]
+    },
+    {
+      "name": "endRound",
+      "accounts": [
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "gameConfig", "isMut": false, "isSigner": false },
+        { "name": "gameRound", "isMut": true, "isSigner": false }
+      ],
+      "args": [
+        { "name": "crashPointBps", "type": "u64" }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "GameConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "authority", "type": "publicKey" },
+          { "name": "tokenMint", "type": "publicKey" },
+          { "name": "vault", "type": "publicKey" },
+          { "name": "houseEdgeBps", "type": "u16" },
+          { "name": "minBet", "type": "u64" },
+          { "name": "maxBet", "type": "u64" },
+          { "name": "currentRound", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "GameRound",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "roundId", "type": "u64" },
+          { "name": "crashPointBps", "type": "u64" },
+          { "name": "status", "type": "u8" },
+          { "name": "totalPot", "type": "u64" },
+          { "name": "totalPayout", "type": "u64" },
+          { "name": "startTime", "type": "i64" },
+          { "name": "crashHash", "type": "bytes" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "PlayerBet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "player", "type": "publicKey" },
+          { "name": "roundId", "type": "u64" },
+          { "name": "amount", "type": "u64" },
+          { "name": "cashedOut", "type": "bool" },
+          { "name": "cashoutMultiplierBps", "type": "u64" },
+          { "name": "payout", "type": "u64" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "BetTooSmall", "msg": "Bet amount is below the minimum" },
+    { "code": 6001, "name": "BetTooLarge", "msg": "Bet amount exceeds the maximum" },
+    { "code": 6002, "name": "RoundNotBetting", "msg": "Round is not in betting phase" },
+    { "code": 6003, "name": "RoundNotActive", "msg": "Round is not active" },
+    { "code": 6004, "name": "AlreadyBet", "msg": "Player has already bet this round" },
+    { "code": 6005, "name": "AlreadyCashedOut", "msg": "Player has already cashed out" },
+    { "code": 6006, "name": "NoBetPlaced", "msg": "Player has not placed a bet" },
+    { "code": 6007, "name": "InvalidCrashPoint", "msg": "Invalid crash point" },
+    { "code": 6008, "name": "MultiplierExceedsCrashPoint", "msg": "Multiplier exceeds crash point" },
+    { "code": 6009, "name": "Unauthorized", "msg": "Unauthorized: only the authority can perform this action" },
+    { "code": 6010, "name": "Overflow", "msg": "Arithmetic overflow" },
+    { "code": 6011, "name": "InsufficientVault", "msg": "Insufficient vault balance for payout" }
+  ]
+}
